@@ -94,7 +94,7 @@ function LoginForm() {
                   autoComplete="username"
                   minLength={3}
                   maxLength={32}
-                  pattern="[A-Za-z0-9._-]+"
+                  pattern="(?:[A-Za-z0-9._]|-)+"
                   placeholder="Masukkan username"
                   className="h-10 w-full rounded-md border border-[#dfe5ee] bg-white pl-9 pr-3 text-[12px] text-[#26354e] outline-none transition placeholder:text-[#a7b0be] focus:border-[#2563d9] focus:ring-2 focus:ring-[#2563d9]/10"
                 />
