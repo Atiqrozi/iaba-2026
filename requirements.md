@@ -205,7 +205,7 @@ The webhook is server-to-server. Do not invoke it from the browser or expose its
 | Method and path | Request/query | Use |
 |---|---|---|
 | `POST /integrations/google-sheets/webhook` | `x-webhook-secret` header and `GoogleWebhookDto` payload | Apps Script/server-to-server only; never call from browser |
-| `POST /integrations/google-sheets/config` | `{ spreadsheetId, worksheetName, columnMapping }` | Save spreadsheet mapping |
+| `POST /integrations/google-sheets/config` | `{ spreadsheetId, worksheetName, eventId, range, columnMapping }` | Save spreadsheet mapping |
 | `GET /integrations/google-sheets/config` | — | Load saved mapping |
 | `GET /integrations/google-sheets/preview` | Optional `range` | Preview rows |
 | `POST /integrations/google-sheets/sync` | Optional `range` query | Start synchronization |

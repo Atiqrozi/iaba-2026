@@ -170,6 +170,8 @@ export interface QrIssue {
 export interface IntegrationConfig {
   spreadsheetId: string;
   worksheetName: string;
+  eventId: string;
+  range: string;
   columnMapping: {
     fullName: string;
     email: string;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Eye, RefreshCw, RotateCw, Save, Sheet, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useEvent } from "@/lib/event-context";
 import type { IntegrationConfig, IntegrationLog } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 import { EmptyState, ErrorState, LoadingState, StatusPill } from "@/components/data-ui";
@@ -31,6 +32,8 @@ interface PreviewResult {
 const initialConfig: IntegrationConfig = {
   spreadsheetId: "",
   worksheetName: "Form Responses 1",
+  eventId: "",
+  range: "A:K",
   columnMapping: {
     fullName: "Nama Lengkap",
     email: "Email",
@@ -46,11 +49,11 @@ function logSubmissionId(log: IntegrationLog) {
 }
 
 export default function IntegrationsSettingsPage() {
+  const { events, selectedEventId } = useEvent();
   const [config, setConfig] = useState<IntegrationConfig>(initialConfig);
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [logs, setLogs] = useState<IntegrationLog[]>([]);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
-  const [range, setRange] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -68,6 +71,7 @@ export default function IntegrationsSettingsPage() {
       setConfig({
         ...initialConfig,
         ...saved,
+        eventId: saved.eventId || selectedEventId,
         columnMapping: { ...initialConfig.columnMapping, ...saved.columnMapping },
       });
       setStatus(integrationStatus);
@@ -77,7 +81,7 @@ export default function IntegrationsSettingsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedEventId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
@@ -88,7 +92,13 @@ export default function IntegrationsSettingsPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      const saved = await api.post<IntegrationConfig>("/integrations/google-sheets/config", config);
+      const saved = await api.post<IntegrationConfig>("/integrations/google-sheets/config", {
+        spreadsheetId: config.spreadsheetId,
+        worksheetName: config.worksheetName,
+        eventId: config.eventId,
+        range: config.range,
+        columnMapping: config.columnMapping,
+      });
       setConfig(saved);
       toast.success("Konfigurasi Google Sheets berhasil disimpan.");
       await load();
@@ -102,8 +112,7 @@ export default function IntegrationsSettingsPage() {
   const fetchPreview = async () => {
     setPreview(null);
     try {
-      const query = range.trim() ? `?range=${encodeURIComponent(range.trim())}` : "";
-      setPreview(await api.get<PreviewResult>(`/integrations/google-sheets/preview${query}`));
+      setPreview(await api.get<PreviewResult>("/integrations/google-sheets/preview"));
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Gagal menampilkan preview.");
     }
@@ -112,8 +121,7 @@ export default function IntegrationsSettingsPage() {
   const sync = async () => {
     setSyncing(true);
     try {
-      const query = range.trim() ? `?range=${encodeURIComponent(range.trim())}` : "";
-      const result = await api.post<{ imported: number; failed: number }>(`/integrations/google-sheets/sync${query}`);
+      const result = await api.post<{ imported: number; failed: number }>("/integrations/google-sheets/sync");
       if (result.failed) toast.warning(`Sinkronisasi selesai: ${result.imported} berhasil, ${result.failed} gagal.`);
       else toast.success(`Sinkronisasi selesai: ${result.imported} baris diproses.`);
       await load();
@@ -177,6 +185,21 @@ export default function IntegrationsSettingsPage() {
                   <form onSubmit={saveConfig} className="grid gap-3 sm:grid-cols-2">
                     <Field label="Spreadsheet ID" value={config.spreadsheetId} onChange={(value) => setConfig({ ...config, spreadsheetId: value })} required className="sm:col-span-2" />
                     <Field label="Nama worksheet" value={config.worksheetName} onChange={(value) => setConfig({ ...config, worksheetName: value })} required className="sm:col-span-2" />
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="integration-event" className="text-[10px]">Acara tujuan peserta</Label>
+                      <select
+                        id="integration-event"
+                        value={config.eventId}
+                        onChange={(event) => setConfig({ ...config, eventId: event.target.value })}
+                        required
+                        className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-[10px] shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      >
+                        <option value="" disabled>Pilih acara tujuan</option>
+                        {events.map((event) => <option key={event._id} value={event._id}>{event.eventName}</option>)}
+                      </select>
+                      <p className="text-[9px] text-[#8792a4]">Peserta baru dari spreadsheet akan didaftarkan ke acara ini.</p>
+                    </div>
+                    <Field label="Range data (mis. A:K)" value={config.range} onChange={(value) => setConfig({ ...config, range: value })} required className="sm:col-span-2" />
                     <Field label="Kolom nama" value={config.columnMapping.fullName} onChange={(value) => setMapping("fullName", value)} required />
                     <Field label="Kolom email" value={config.columnMapping.email} onChange={(value) => setMapping("email", value)} required />
                     <Field label="Kolom telepon" value={config.columnMapping.phoneNumber ?? ""} onChange={(value) => setMapping("phoneNumber", value)} />
@@ -194,11 +217,10 @@ export default function IntegrationsSettingsPage() {
               <Card className="border-[#e5ebf4] shadow-[0_2px_8px_rgba(27,45,75,0.035)]">
                 <CardHeader className="px-4 pb-2 pt-4">
                   <CardTitle className="text-[13px] text-[#25344d]">Preview & Sinkronisasi</CardTitle>
-                  <p className="text-[10px] text-[#8792a4]">Tinjau data sebelum memulai sinkronisasi.</p>
+                  <p className="text-[10px] text-[#8792a4]">Sinkronisasi membaca seluruh baris yang sudah ada. Undangan dikirim ke peserta yang belum memiliki email terkirim atau tertunda; sinkronisasi ulang tidak mengirim ulang undangan yang sudah terkirim.</p>
                 </CardHeader>
                 <CardContent className="px-4 pb-4">
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <Input value={range} onChange={(event) => setRange(event.target.value)} placeholder="Range opsional, mis. Form Responses 1!A:G" className="h-9 text-[10px]" />
                     <Button variant="outline" size="sm" onClick={() => void fetchPreview()} className="h-9 gap-1.5 text-[10px]">
                       <Eye className="size-3.5" /> Preview
                     </Button>

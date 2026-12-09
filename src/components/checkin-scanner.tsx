@@ -122,6 +122,7 @@ export function CheckinScanner({ eventId, canManualCheckIn }: { eventId: string;
         const response = await api.page<Guest>("/guests", {
           eventId,
           search: search.trim() || undefined,
+          searchMode: "prefix",
           page: 1,
           limit: 6,
         });
@@ -129,7 +130,7 @@ export function CheckinScanner({ eventId, canManualCheckIn }: { eventId: string;
       } catch (cause) {
         toast.error(cause instanceof Error ? cause.message : "Gagal mencari peserta.");
       }
-    }, 250);
+    }, 150);
     return () => window.clearTimeout(timer);
   }, [manualOpen, eventId, search]);
 
