@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
   Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -24,12 +24,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-function chartLabel(value: string) {
+function dateKey(value: string) {
   const date = new Date(value);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function chartLabel(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
-    hour: "2-digit",
+    year: "2-digit",
   }).format(date);
 }
 
@@ -88,27 +97,25 @@ export default function ReportsPage() {
 
   const chartData = useMemo(() => {
     if (!overview || filteredRecords.length === 0) return [];
-    const sorted = [...filteredRecords].sort(
-      (left, right) => new Date(left.checkInTime).getTime() - new Date(right.checkInTime).getTime(),
-    );
-    const buckets = new Map<string, number>();
-    for (const record of sorted) {
-      const date = new Date(record.checkInTime);
-      date.setMinutes(0, 0, 0);
-      const key = date.toISOString();
-      buckets.set(key, (buckets.get(key) ?? 0) + 1);
+    const dailyCounts = new Map<string, number>();
+    for (const record of records) {
+      const key = dateKey(record.checkInTime);
+      dailyCounts.set(key, (dailyCounts.get(key) ?? 0) + 1);
     }
+    const visibleDates = new Set(filteredRecords.map((record) => dateKey(record.checkInTime)));
+    const dates = [...dailyCounts.keys()].sort();
     let cumulative = 0;
-    return Array.from(buckets.entries()).map(([time, count]) => {
-      cumulative += count;
-      return {
-        time,
-        label: chartLabel(time),
+    return dates.flatMap((date) => {
+      cumulative += dailyCounts.get(date) ?? 0;
+      if (!visibleDates.has(date)) return [];
+      return [{
+        date,
+        label: chartLabel(date),
         attended: cumulative,
         notAttended: Math.max(0, overview.totalGuests - cumulative),
-      };
+      }];
     });
-  }, [filteredRecords, overview]);
+  }, [records, filteredRecords, overview]);
 
   const exportPdf = () => {
     if (!overview) {
@@ -185,7 +192,7 @@ export default function ReportsPage() {
               <div>
                 <CardTitle className="text-[13px] font-semibold text-[#25344d]">Grafik Kehadiran</CardTitle>
                 <p className="mt-1 text-[10px] text-[#8792a4]">
-                  Akumulasi check-in berdasarkan waktu yang tercatat
+                  Jumlah peserta hadir dan belum check-in pada akhir setiap tanggal
                 </p>
               </div>
               <div className="no-print hidden items-center gap-1 text-[10px] text-[#718098] sm:flex">
@@ -196,7 +203,7 @@ export default function ReportsPage() {
               {chartData.length ? (
                 <div className="h-[300px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 4, left: -18 }}>
+                    <BarChart data={chartData} margin={{ top: 8, right: 12, bottom: 4, left: -18 }}>
                       <CartesianGrid stroke="#e8edf5" strokeDasharray="3 3" vertical={false} />
                       <XAxis dataKey="label" tick={{ fontSize: 9, fill: "#8290a4" }} axisLine={false} tickLine={false} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 9, fill: "#8290a4" }} axisLine={false} tickLine={false} />
@@ -205,9 +212,9 @@ export default function ReportsPage() {
                         labelStyle={{ color: "#35445d", fontWeight: 600 }}
                       />
                       <Legend wrapperStyle={{ fontSize: 10, paddingTop: 10 }} />
-                      <Line type="monotone" dataKey="attended" name="Hadir" stroke="#2868df" strokeWidth={2} dot={{ r: 2.5 }} activeDot={{ r: 4 }} />
-                      <Line type="monotone" dataKey="notAttended" name={overview.notCheckedInLabel} stroke="#e95c68" strokeWidth={2} dot={{ r: 2.5 }} activeDot={{ r: 4 }} />
-                    </LineChart>
+                      <Bar dataKey="attended" name="Hadir" fill="#2868df" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="notAttended" name={overview.notCheckedInLabel} fill="#e95c68" radius={[4, 4, 0, 0]} />
+                    </BarChart>
                   </ResponsiveContainer>
                 </div>
               ) : (

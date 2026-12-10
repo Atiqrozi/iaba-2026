@@ -61,9 +61,31 @@ export interface EventRecord {
   status: EventStatus;
   invitationMessage?: string;
   organizerContact?: string;
+  emailSubject?: string;
+  emailTemplate?: string;
+  emailTemplateFields?: EmailTemplateField[];
   createdAt?: string;
   updatedAt?: string;
 }
+
+export type EmailTemplateField =
+  | "guest.fullName"
+  | "guest.guestCode"
+  | "guest.email"
+  | "guest.phoneNumber"
+  | "guest.institution"
+  | "guest.position"
+  | "guest.guestCategory"
+  | "event.eventName"
+  | "event.eventDate"
+  | "event.startTime"
+  | "event.endTime"
+  | "event.location"
+  | "event.venue"
+  | "event.eventDescription"
+  | "event.invitationMessage"
+  | "event.organizerContact"
+  | "qrCode";
 
 export type InvitationStatus =
   | "NOT_SENT"

@@ -16,6 +16,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  DEFAULT_EMAIL_SUBJECT,
+  DEFAULT_EMAIL_TEMPLATE,
+  DEFAULT_EMAIL_TEMPLATE_FIELDS,
+  EmailTemplateEditor,
+} from "@/components/email-template-editor";
+import type { EmailTemplateField } from "@/lib/types";
 
 interface EventForm {
   eventName: string;
@@ -28,6 +35,9 @@ interface EventForm {
   status: EventStatus;
   invitationMessage: string;
   organizerContact: string;
+  emailSubject: string;
+  emailTemplate: string;
+  emailTemplateFields: EmailTemplateField[];
 }
 
 const emptyForm: EventForm = {
@@ -41,6 +51,9 @@ const emptyForm: EventForm = {
   status: "UPCOMING",
   invitationMessage: "",
   organizerContact: "",
+  emailSubject: DEFAULT_EMAIL_SUBJECT,
+  emailTemplate: DEFAULT_EMAIL_TEMPLATE,
+  emailTemplateFields: DEFAULT_EMAIL_TEMPLATE_FIELDS,
 };
 
 function toInputDate(value: string) {
@@ -95,6 +108,9 @@ export default function EventSettingsPage() {
         status: event.status,
         invitationMessage: event.invitationMessage ?? "",
         organizerContact: event.organizerContact ?? "",
+        emailSubject: event.emailSubject ?? DEFAULT_EMAIL_SUBJECT,
+        emailTemplate: event.emailTemplate ?? DEFAULT_EMAIL_TEMPLATE,
+        emailTemplateFields: event.emailTemplateFields ?? DEFAULT_EMAIL_TEMPLATE_FIELDS,
       });
       setOpen(true);
     } catch (cause) {
@@ -234,6 +250,22 @@ export default function EventSettingsPage() {
                   <Label htmlFor="event-contact" className="text-[12px] font-semibold text-[#334155]">Kontak penyelenggara</Label>
                   <Input id="event-contact" value={form.organizerContact} onChange={(event) => setForm({ ...form, organizerContact: event.target.value })} className="h-11 border-[#cbd5e1] bg-white text-[13px] text-[#17243b] shadow-sm focus-visible:border-[#2563d9] focus-visible:ring-[#2563d9]/20" />
                 </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="email-subject" className="text-[12px] font-semibold text-[#334155]">Subjek email</Label>
+                  <Input
+                    id="email-subject"
+                    maxLength={200}
+                    value={form.emailSubject}
+                    onChange={(event) => setForm({ ...form, emailSubject: event.target.value })}
+                    className="h-11 border-[#cbd5e1] bg-white text-[13px] text-[#17243b] shadow-sm focus-visible:border-[#2563d9] focus-visible:ring-[#2563d9]/20"
+                  />
+                </div>
+                <EmailTemplateEditor
+                  value={form.emailTemplate}
+                  fields={form.emailTemplateFields}
+                  onChange={(emailTemplate) => setForm((current) => ({ ...current, emailTemplate }))}
+                  onFieldsChange={(emailTemplateFields) => setForm((current) => ({ ...current, emailTemplateFields }))}
+                />
               </div>
             </div>
             <div className="flex shrink-0 justify-end gap-2 border-t border-[#e2e8f0] bg-white px-6 py-4 sm:px-7">

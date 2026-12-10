@@ -157,7 +157,7 @@ Supported roles are `ADMIN` and `PANITIA`. Do not display or request password ha
 | `POST /events` | `CreateEventDto` | Create event (Admin) |
 | `PATCH /events/:id` | `UpdateEventDto` | Update event (Admin) |
 
-Event fields: `eventName`, `eventDate`, optional `eventDescription`, `startTime`, `endTime`, `location`, `venue`, `status`, `invitationMessage`, and `organizerContact`. Status values: `UPCOMING`, `ONGOING`, `COMPLETED`.
+Event fields: `eventName`, `eventDate`, optional `eventDescription`, `startTime`, `endTime`, `location`, `venue`, `status`, `invitationMessage`, `organizerContact`, `emailSubject`, `emailTemplate`, and `emailTemplateFields`. Status values: `UPCOMING`, `ONGOING`, `COMPLETED`. The Admin event editor configures an event-specific email subject/body, supports bold, italic, and underline formatting, and lets Admin choose which participant/event placeholders and QR code are included.
 
 ### Participants
 
